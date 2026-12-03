@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useSearchParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
+import { avisarContacto } from '../lib/contador'
 import { C, FONT, GRADIENT } from '../stitch'
 
 // Alta SOLO por invitación (link de referido reutilizable: /join?ref=CODE).
@@ -92,6 +93,7 @@ export default function Join() {
       }
 
       // Cuenta creada (email ya confirmado): iniciar sesión y entrar a la app.
+      avisarContacto('registro')
       await signIn(email.trim(), password)
       navigate('/app/feed')
     } catch (err) {

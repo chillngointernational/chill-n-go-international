@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
+import { avisarContacto } from '../lib/contador'
 import { C, FONT, GRADIENT, Icon } from '../stitch'
 
 // Registro PÚBLICO de vendedor (/vender). Vender NO requiere membresía ni invitación.
@@ -141,6 +142,7 @@ export default function SellerSignup() {
         setError(res.error); return
       }
       // Cuenta creada (email confirmado): iniciar sesión -> el efecto cargará seller.
+      avisarContacto('registro')
       await signIn(email.trim(), password)
       setDoneNew(true)
     } catch (err) {

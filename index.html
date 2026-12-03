@@ -3,6 +3,50 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script>
+  /* Contador de visitas de la Matrix (PN-0179; guía: docs/contador-visitas.md en chillngomatrix).
+     Propio de Chill N Go, sin cookies ni datos personales. Solo se carga si la visita entra por una página
+     pública (inicio, tiendas, productos, publicaciones, información y registro); en /app, /mi-tienda,
+     /checkout y demás no se pide nada. Carga https://www.chillngomatrix.com/contador.js en el primer toque (o a
+     los 15 s). En /admin no carga y marca este navegador para no contarlo. Desde ya anota los toques al WhatsApp
+     del negocio. window.gtag: si no existe, queda el de una línea de Google (solo guarda en dataLayer, no manda
+     nada a nadie); el contador lo escucha y así recibe los contactos que avisa el sitio (src/lib/contador.js). */
+  (function () {
+    var p = location.pathname, pm = p.toLowerCase(), o = '';
+    try { o = new URLSearchParams(location.search).get('o') || ''; } catch (e) {}
+    if (pm === '/admin' || pm.indexOf('/admin/') === 0) {
+      try { localStorage.setItem('mx_no_contar', '1'); } catch (e) {}
+      return;
+    }
+    var PUBLICA = /^\/(?:|vender|join|tienda\/[^/]+|producto\/[^/]+|post\/[^/]+|sobre-nosotros|como-funciona|preguntas-frecuentes|como-ser-vendedor|requisitos-vendedor|terminos|privacidad)\/?$/;
+    if (!PUBLICA.test(pm)) return;
+    window.dataLayer = window.dataLayer || [];
+    if (typeof window.gtag !== 'function') window.gtag = function () { window.dataLayer.push(arguments); };
+    var WA = /^(https?:\/\/wa\.me\/\d+([/?#]|$)|(https?:\/\/api\.whatsapp\.com|whatsapp:\/)\/send\/?\?([^#]*&)?phone=\d+(&|#|$))/i;
+    document.addEventListener('click', function (e) {
+      try {
+        var a = e.target && e.target.closest && e.target.closest('a[href]');
+        if (a && WA.test(a.href)) (window.mxCola = window.mxCola || []).push('whatsapp_enlace');
+      } catch (x) {}
+    }, { capture: true, passive: true });
+    var hecho = false, tipos = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'];
+    function cargar(e) {
+      if (hecho) return;
+      hecho = true;
+      tipos.forEach(function (t) { removeEventListener(t, cargar, { passive: true }); });
+      var s = document.createElement('script');
+      s.src = 'https://www.chillngomatrix.com/contador.js';
+      s.async = true;
+      s.setAttribute('data-entrada', p);
+      s.setAttribute('data-o', o);
+      s.setAttribute('data-no-contar', '/admin');
+      if (e && e.type) s.setAttribute('data-toque', '1');
+      document.head.appendChild(s);
+    }
+    tipos.forEach(function (t) { addEventListener(t, cargar, { passive: true, once: true }); });
+    setTimeout(cargar, 15000);
+  })();
+  </script>
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
