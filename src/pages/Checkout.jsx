@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { avisarContacto } from '../lib/contador'
 import { useAuth } from '../context/AuthContext'
 import { isFullyActive } from '../utils/memberStatus'
 import { clientPrice, formatPrice } from '../lib/marketplace'
@@ -170,7 +171,7 @@ export default function Checkout() {
         return
       }
       if (data?.error) { setPayError(data.error); return }
-      if (data?.init_point) { window.location.href = data.init_point; return }
+      if (data?.init_point) { avisarContacto('compra_iniciada'); window.location.href = data.init_point; return }
       setPayError('No se pudo iniciar el pago.')
     } catch (e) {
       setPayError(e?.message || 'No se pudo iniciar el pago.')
