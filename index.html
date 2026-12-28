@@ -65,7 +65,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;700&family=Playfair+Display:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
     rel="stylesheet" />
   <style>
     * {
@@ -86,6 +86,12 @@
 
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      /* Mientras llega la letra de íconos no se lee su nombre («home») ni empuja lo de al lado. */
+      display: inline-block;
+      width: 1em;
+      overflow: hidden;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     ::-webkit-scrollbar {

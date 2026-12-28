@@ -25,6 +25,7 @@ import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import Footer from './components/Footer'
 import ErrorBoundary from './components/ErrorBoundary'
+import MuyPronto from './components/MuyPronto'
 
 // Layout de páginas WEB públicas: contenido + footer del sitio.
 // NO envuelve /app/* (AppShell) -> el footer nunca entra en la app interna tipo TikTok.
@@ -43,15 +44,17 @@ export default function App() {
               propio footer en tema claro, por eso queda fuera de este layout. */}
           <Route element={<PublicLayout />}>
             <Route path="/login" element={<Login />} />
-            <Route path="/join" element={<Join />} />
+            <Route path="/join" element={<MuyPronto id="join"><Join /></MuyPronto>} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            {/* A donde lleva el botón del correo de invitación (puerta CNG+ de la Matrix). */}
+            <Route path="/crear-contrasena" element={<ResetPassword nueva />} />
             {/* Onboarding público de vendedor (sin invitación ni membresía; fuera del muro). */}
-            <Route path="/vender" element={<SellerSignup />} />
+            <Route path="/vender" element={<MuyPronto id="vender"><SellerSignup /></MuyPronto>} />
             {/* Página pública de tienda (solo tiendas 'active'; no requiere login ni membresía). */}
-            <Route path="/tienda/:slug" element={<StorePage />} />
+            <Route path="/tienda/:slug" element={<MuyPronto id="tienda"><StorePage /></MuyPronto>} />
             {/* Página pública de detalle de producto (solo listings 'active'; sin login ni membresía). */}
-            <Route path="/producto/:id" element={<ProductPage />} />
-            <Route path="/post/:id" element={<PostScreen />} />
+            <Route path="/producto/:id" element={<MuyPronto id="producto"><ProductPage /></MuyPronto>} />
+            <Route path="/post/:id" element={<MuyPronto id="post"><PostScreen /></MuyPronto>} />
             {/* Páginas informativas del sitio (contenido aprobado). */}
             <Route path="/sobre-nosotros" element={<SobreNosotros />} />
             <Route path="/como-funciona" element={<ComoFunciona />} />
@@ -62,20 +65,20 @@ export default function App() {
             <Route path="/terminos" element={<Terminos />} />
             <Route path="/privacidad" element={<Privacidad />} />
           </Route>
-          <Route path="/dashboard" element={<ProtectedRoute><Navigate to="/app/feed" replace /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute><Navigate to="/app/profile" replace /></ProtectedRoute>} />
           {/* Mi Tienda (vendedor): ruta independiente, solo login (NO muro de membresía; vender no la requiere). */}
-          <Route path="/mi-tienda" element={<ProtectedRoute><MiTienda /></ProtectedRoute>} />
+          <Route path="/mi-tienda" element={<ProtectedRoute><MuyPronto id="mi-tienda"><MiTienda /></MuyPronto></ProtectedRoute>} />
           {/* Gestión de productos del vendedor (solo login; la propiedad la gatea la RLS + el RPC). */}
-          <Route path="/mi-tienda/productos" element={<ProtectedRoute><MisProductos /></ProtectedRoute>} />
+          <Route path="/mi-tienda/productos" element={<ProtectedRoute><MuyPronto id="mi-tienda"><MisProductos /></MuyPronto></ProtectedRoute>} />
           {/* Ventas del vendedor: ver pedidos + marcar enviado (RLS owner-only; escribe vía edge cng-mark-shipped). */}
-          <Route path="/mi-tienda/ventas" element={<ProtectedRoute><MisVentas /></ProtectedRoute>} />
+          <Route path="/mi-tienda/ventas" element={<ProtectedRoute><MuyPronto id="mi-tienda"><MisVentas /></MuyPronto></ProtectedRoute>} />
           {/* Direcciones de origen del vendedor (E-2; RLS owner-only; cada producto elige una). */}
-          <Route path="/mi-tienda/direcciones" element={<ProtectedRoute><MiDirecciones /></ProtectedRoute>} />
+          <Route path="/mi-tienda/direcciones" element={<ProtectedRoute><MuyPronto id="mi-tienda"><MiDirecciones /></MuyPronto></ProtectedRoute>} />
           {/* Checkout (E-4): destino + cotización de envío + resumen (sin cobrar; el pago es E-5). */}
-          <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+          <Route path="/checkout" element={<ProtectedRoute><MuyPronto id="checkout"><Checkout /></MuyPronto></ProtectedRoute>} />
           {/* Panel admin: ruta independiente, solo login + guard de experiencia (cng_is_admin) dentro del shell.
               La seguridad real vive en el server (edge function + RPC) y el blindaje de stores. */}
-          <Route path="/admin" element={<ProtectedRoute><AdminShell /></ProtectedRoute>} />
+          <Route path="/admin" element={<ProtectedRoute><MuyPronto id="admin"><AdminShell /></MuyPronto></ProtectedRoute>} />
           {/* Paso 1: el shell del marketplace es público; AppShell protege las pantallas de interacción */}
           <Route path="/app" element={<AppShell />}>
             <Route index element={<Navigate to="/app/feed" replace />} />
