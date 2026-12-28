@@ -12,6 +12,9 @@ import ChatScreen from '../pages/app/ChatScreen'
 import NetworkScreen from '../pages/app/NetworkScreen'
 import ActivateScreen from '../pages/app/ActivateScreen'
 import { isFullyActive } from '../utils/memberStatus'
+import { MURO_DE_PAGO, muyPronto } from '../lib/muyPronto'
+import MuyPronto from './MuyPronto'
+import SinPuerta from './SinPuerta'
 
 const TABS = [
     { id: 'feed', icon: 'home', label: 'Feed' },
@@ -43,9 +46,9 @@ function AuthGate({ onExplore }) {
         <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 32, gap: 16, background: C.bg }}>
             <Icon name="lock" size={40} style={{ color: C.primary }} />
             <h2 style={{ fontFamily: FONT.headline, color: C.text, fontSize: 20, fontWeight: 800, margin: 0 }}>Inicia sesión para continuar</h2>
-            <p style={{ color: C.textFaint, fontSize: 14, maxWidth: 300, lineHeight: 1.5, margin: 0 }}>Esta sección es solo para miembros. Puedes explorar el marketplace sin cuenta.</p>
+            <p style={{ color: C.textFaint, fontSize: 14, maxWidth: 300, lineHeight: 1.5, margin: 0 }}>Esta sección es solo para socios.{muyPronto('explore') ? '' : ' Puedes explorar el marketplace sin cuenta.'}</p>
             <Link to="/login" style={{ background: GRADIENT.primary, color: '#fff', textDecoration: 'none', borderRadius: 10, padding: '12px 28px', fontWeight: 700, fontSize: 14, fontFamily: FONT.body }}>Iniciar sesión</Link>
-            <button onClick={onExplore} style={{ background: 'transparent', border: '1px solid ' + C.textFaint, color: C.textDim, borderRadius: 10, padding: '11px 24px', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: FONT.body }}>Explorar el marketplace</button>
+            {!muyPronto('explore') && <button onClick={onExplore} style={{ background: 'transparent', border: '1px solid ' + C.textFaint, color: C.textDim, borderRadius: 10, padding: '11px 24px', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: FONT.body }}>Explorar el marketplace</button>}
         </div>
     )
 }
@@ -55,11 +58,11 @@ export default function AppShell() {
     const navigate = useNavigate()
     const scrollRef = useRef(null)
     const isDesktop = useDesktop()
-    const { user, member, loading } = useAuth()
+    const { user, member, puerta, loading } = useAuth()
     const [unreadCount, setUnreadCount] = useState(0)
 
     useEffect(() => {
-        if (!user) return
+        if (!user || muyPronto('messages')) return
         const fetchUnread = async () => {
             const { data } = await supabase
                 .from('cng_conversation_members')
@@ -86,8 +89,8 @@ export default function AppShell() {
     // modo "feed fullscreen" (overflow hidden) o el formulario de pago no se puede scrollear en
     // móvil. Tampoco mostramos la barra inferior en el muro: checkout enfocado.
     const walledForPending = isChat || !PUBLIC_SCREENS.includes(currentScreen)
-    const isWalled = !loading && !!user && !isFullyActive(member) && walledForPending
-    const isFs = currentScreen === 'feed' && !isSubScreen && !isChat && !isWalled
+    const isWalled = MURO_DE_PAGO && !loading && !!user && !isFullyActive(member) && walledForPending
+    const isFs = currentScreen === 'feed' && !muyPronto('feed') && !isSubScreen && !isChat && !isWalled
     const showNav = !isSubScreen && !isChat && !isWalled
 
     const nav = (screen) => {
@@ -120,8 +123,13 @@ export default function AppShell() {
         const publicForAnon = !isChat && (currentScreen === 'feed' || PUBLIC_SCREENS.includes(currentScreen))
         // walledForPending se calcula a nivel de componente (ver arriba) y se reutiliza aquí.
 
+        // Con sesión pero sin la puerta CNG+ activa: no pasa.
+        if (user && puerta && puerta !== 'si') return <SinPuerta />
+        const pronto = isChat ? 'chat' : currentScreen
+        if (muyPronto(pronto)) return <MuyPronto id={pronto} />
+
         // Mientras carga la sesión, esperar solo en pantallas que dependen del estado de auth.
-        if (loading && walledForPending) {
+        if ((loading || (user && !puerta)) && walledForPending) {
             return (
                 <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.textFaint, fontFamily: FONT.body, fontSize: 14 }}>
                     Cargando...
@@ -136,7 +144,8 @@ export default function AppShell() {
         // El marketplace sigue accesible; el feed los lleva al muro (incentivo a activarse).
         // OJO: sin "member &&". Un logueado con member null (sin perfil o fetch fallido)
         // NO debe colarse a pantallas walled -> isFullyActive(null) es false = cerrado por defecto.
-        if (user && !isFullyActive(member) && walledForPending) {
+        // Hoy el muro está apagado (MURO_DE_PAGO en lib/muyPronto.js).
+        if (MURO_DE_PAGO && user && !isFullyActive(member) && walledForPending) {
             return <ActivateScreen />
         }
         if (isChat) {

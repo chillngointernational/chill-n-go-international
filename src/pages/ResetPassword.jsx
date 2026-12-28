@@ -7,7 +7,8 @@ import { C, FONT, GRADIENT } from '../stitch'
 // (supabase.auth.resetPasswordForEmail). El cliente (detectSessionInUrl) procesa el token
 // y emite el evento PASSWORD_RECOVERY; aquí el usuario fija su nueva contraseña.
 
-export default function ResetPassword() {
+// Con `nueva` es «Crear contraseña»: a donde lleva el correo de invitación.
+export default function ResetPassword({ nueva = false }) {
   const navigate = useNavigate()
   const [ready, setReady] = useState(false)
   const [password, setPassword] = useState('')
@@ -28,15 +29,14 @@ export default function ResetPassword() {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
-    if (password.length < 6) { setError('La contraseña debe tener al menos 6 caracteres.'); return }
+    if (password.length < 8) { setError('La contraseña debe tener al menos 8 caracteres.'); return }
     if (password !== confirm) { setError('Las contraseñas no coinciden.'); return }
     setSaving(true)
     try {
       const { error: upErr } = await supabase.auth.updateUser({ password })
       if (upErr) { setError(upErr.message); return }
       setDone(true)
-      // Con la sesión activa, el gate lleva al paso pendiente (verificación/pago).
-      setTimeout(() => navigate('/app/feed', { replace: true }), 1200)
+      setTimeout(() => navigate('/app/profile', { replace: true }), 1200)
     } catch (err) {
       setError(err?.message || 'No se pudo actualizar la contraseña.')
     } finally {
@@ -52,26 +52,27 @@ export default function ResetPassword() {
           <span style={styles.logoText}>CHILL N GO</span>
         </div>
 
-        <h1 style={styles.title}>Nueva contraseña</h1>
+        <h1 style={styles.title}>{nueva ? 'Crear contraseña' : 'Nueva contraseña'}</h1>
 
         {done ? (
-          <p style={styles.subtitle}>¡Listo! Tu contraseña se actualizó. Entrando…</p>
+          <p style={styles.subtitle}>¡Listo! Tu contraseña quedó guardada. Entrando…</p>
         ) : !ready ? (
           <>
             <p style={styles.subtitle}>
-              Abre este enlace desde el correo de recuperación. Si llegaste aquí por error,
-              vuelve a iniciar sesión.
+              {nueva
+                ? 'Abre esta página desde el botón de tu correo de invitación. Si el enlace ya venció, pide otra invitación.'
+                : 'Abre este enlace desde el correo de recuperación. Si llegaste aquí por error, vuelve a iniciar sesión.'}
             </p>
             <Link to="/login" style={styles.button}>Ir a iniciar sesión</Link>
           </>
         ) : (
           <>
-            <p style={styles.subtitle}>Elige una nueva contraseña para tu cuenta.</p>
+            <p style={styles.subtitle}>{nueva ? 'Elige la contraseña de tu cuenta CNG+.' : 'Elige una nueva contraseña para tu cuenta.'}</p>
             {error && <div style={styles.error}>{error}</div>}
             <form onSubmit={handleSubmit} style={styles.form}>
               <div style={styles.field}>
-                <label style={styles.label}>Nueva contraseña</label>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} style={styles.input} placeholder="Mínimo 6 caracteres" autoComplete="new-password" required />
+                <label style={styles.label}>{nueva ? 'Contraseña' : 'Nueva contraseña'}</label>
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} style={styles.input} placeholder="Mínimo 8 caracteres" autoComplete="new-password" required />
               </div>
               <div style={styles.field}>
                 <label style={styles.label}>Confirmar contraseña</label>

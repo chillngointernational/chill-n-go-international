@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { formatChilliums } from '../../lib/chilliums';
+import { muyPronto } from '../../lib/muyPronto'
+import ComingSoonNotice from '../../components/ComingSoonNotice'
 
 export default function ProfileScreen({ onNavigate }) {
   const { user, member, signOut, fetchMember } = useAuth()
@@ -16,6 +18,8 @@ export default function ProfileScreen({ onNavigate }) {
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [isSeller, setIsSeller] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [aviso, setAviso] = useState(null) // id de «Muy pronto» abierto, o null
+  const conPublicaciones = !muyPronto('feed')
 
   const refLink = member?.ref_code ? window.location.origin + '/join?ref=' + member.ref_code : null
   const displayName = member?.full_name || user?.email?.split('@')[0] || 'Member'
@@ -23,7 +27,7 @@ export default function ProfileScreen({ onNavigate }) {
   const avatarUrl = member?.avatar_url
 
   const fetchStats = useCallback(async () => {
-    if (!user) return
+    if (!user || !conPublicaciones) return
     try {
       const [postsRes, followersRes, followingRes, userPostsRes] = await Promise.all([
         supabase.from('cng_posts').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('is_active', true),
@@ -39,22 +43,27 @@ export default function ProfileScreen({ onNavigate }) {
     } catch (e) {
       console.error('Error fetching profile stats:', e)
     }
-  }, [user])
+  }, [user, conPublicaciones])
 
   useEffect(() => { fetchStats() }, [fetchStats])
 
   // ¿Es vendedor? (para mostrar el acceso a "Mi Tienda" solo a vendedores).
   useEffect(() => {
-    if (!user) return
+    if (!user || muyPronto('mi-tienda')) return
     supabase.from('sellers').select('id').eq('user_id', user.id).maybeSingle().then(({ data }) => setIsSeller(!!data))
   }, [user])
 
   // ¿Es admin? (para mostrar el acceso a "Admin" solo a administradores). Solo UX:
   // el server ya gatea cada acción admin por su cuenta.
   useEffect(() => {
-    if (!user) return
+    if (!user || muyPronto('admin')) return
     supabase.rpc('cng_is_admin').then(({ data, error }) => setIsAdmin(!error && data === true))
   }, [user])
+
+  function cambiarFoto() {
+    if (muyPronto('foto')) setAviso('foto')
+    else avatarRef.current?.click()
+  }
 
   async function handleSignOut() { await signOut(); navigate('/') }
 
@@ -93,7 +102,7 @@ export default function ProfileScreen({ onNavigate }) {
           <div style={{ position: 'relative' }}>
             <input ref={avatarRef} type="file" accept="image/*" onChange={handleAvatarUpload} style={{ display: 'none' }} />
             <div
-              onClick={() => avatarRef.current?.click()}
+              onClick={cambiarFoto}
               style={{ width: 80, height: 80, borderRadius: 99, border: '4px solid ' + C.primary, overflow: 'hidden', cursor: 'pointer', position: 'relative' }}
             >
               {avatarUrl ? (
@@ -108,22 +117,26 @@ export default function ProfileScreen({ onNavigate }) {
                 </div>
               )}
             </div>
-            <div style={{ position: 'absolute', bottom: 0, right: 0, width: 24, height: 24, background: C.primary, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #10141a' }}><Icon name="photo_camera" size={12} style={{ color: '#003827' }} /></div>
+            <div onClick={cambiarFoto} style={{ cursor: 'pointer', position: 'absolute', bottom: 0, right: 0, width: 24, height: 24, background: C.primary, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #10141a' }}><Icon name="photo_camera" size={12} style={{ color: '#003827' }} /></div>
           </div>
           {member?.ref_code && (<div style={{ padding: '8px 16px', background: C.surfaceHigh, borderRadius: 99, display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ color: C.secondary, fontSize: 10, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase' }}>REF:</span><span style={{ fontFamily: FONT.headline, fontWeight: 700, fontSize: 14, color: C.onSurface, textTransform: 'uppercase' }}>{member.ref_code}</span></div>)}
         </div>
         <div style={{ marginTop: 16 }}>
           <h1 style={{ fontFamily: FONT.headline, fontSize: 28, fontWeight: 800, color: C.onSurface, letterSpacing: '-0.5px' }}>{displayName}</h1>
-          <p style={{ color: C.onSurfaceVariant, fontSize: 14, marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>{user?.email}<span style={{ width: 4, height: 4, borderRadius: 99, background: C.outlineVariant, display: 'inline-block' }} /><span style={{ color: C.secondary, fontWeight: 600 }}>Premium Member</span></p>
+          <p style={{ color: C.onSurfaceVariant, fontSize: 14, marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>{user?.email}<span style={{ width: 4, height: 4, borderRadius: 99, background: C.outlineVariant, display: 'inline-block' }} /><span style={{ color: C.secondary, fontWeight: 600 }}>Socio CNG+</span></p>
         </div>
 
         {/* Stats row */}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 32 }}>
+          {conPublicaciones && (<>
           <div><span style={{ color: C.onSurface, fontFamily: FONT.headline, fontSize: 20, fontWeight: 900 }}>{postCount}</span><p style={{ fontSize: 10, color: C.onSurfaceVariant, textTransform: 'uppercase', letterSpacing: 2, fontWeight: 700 }}>Posts</p></div>
           <div><span style={{ color: C.onSurface, fontFamily: FONT.headline, fontSize: 20, fontWeight: 900 }}>{followersCount}</span><p style={{ fontSize: 10, color: C.onSurfaceVariant, textTransform: 'uppercase', letterSpacing: 3, fontWeight: 700 }}>Followers</p></div>
           <div><span style={{ color: C.onSurface, fontFamily: FONT.headline, fontSize: 20, fontWeight: 900 }}>{followingCount}</span><p style={{ fontSize: 10, color: C.onSurfaceVariant, textTransform: 'uppercase', letterSpacing: 3, fontWeight: 700 }}>Following</p></div>
+          </>)}
           <div><span style={{ color: C.primary, fontFamily: FONT.headline, fontSize: 20, fontWeight: 900 }}>{formatChilliums(member?.chilliums_balance)}</span><p style={{ fontSize: 10, color: C.onSurfaceVariant, textTransform: 'uppercase', letterSpacing: 3, fontWeight: 700 }}>Chilliums</p></div>
         </div>
+
+        {!conPublicaciones && <p style={{ fontSize: 13, color: C.onSurfaceVariant, lineHeight: 1.6, marginTop: 16 }}>Tus publicaciones y seguidores: muy pronto. {muyPronto('feed').porque}</p>}
 
         <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
           <button onClick={() => onNavigate('network')} style={{ flex: 1, height: 48, border: '2px solid ' + C.secondary, color: C.secondary, borderRadius: 12, fontWeight: 700, fontSize: 14, background: 'transparent', cursor: 'pointer', fontFamily: FONT.body }}>My Network</button>
@@ -189,6 +202,8 @@ export default function ProfileScreen({ onNavigate }) {
         </div>
       )}
 
+      <ComingSoonNotice open={!!aviso} onClose={() => setAviso(null)} icon="schedule" title={aviso && `${muyPronto(aviso).titulo}: muy pronto`} text={aviso && muyPronto(aviso).porque} />
+
       {/* Settings */}
       <div style={{ padding: '0 24px', marginTop: 32, marginBottom: 32, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {isAdmin && (
@@ -204,7 +219,7 @@ export default function ProfileScreen({ onNavigate }) {
           </div>
         )}
         {['Account', 'Privacy', 'Help & Support'].map((s) => (
-          <div key={s} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: C.surfaceLow, borderRadius: 12, cursor: 'pointer' }}>
+          <div key={s} onClick={() => (s === 'Account' ? setAviso('cuenta') : navigate(s === 'Privacy' ? '/privacidad' : '/preguntas-frecuentes'))} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16, background: C.surfaceLow, borderRadius: 12, cursor: 'pointer' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}><Icon name={s === 'Account' ? 'person_outline' : s === 'Privacy' ? 'shield' : 'help_outline'} size={20} style={{ color: C.onSurfaceVariant }} /><span style={{ fontWeight: 600, fontSize: 14, color: C.onSurface }}>{s}</span></div>
             <Icon name="chevron_right" size={16} style={{ color: C.onSurfaceVariant }} />
           </div>

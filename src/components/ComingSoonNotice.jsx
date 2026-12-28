@@ -3,12 +3,12 @@ import { C, FONT, GRADIENT, Icon } from '../stitch'
 // Aviso NEUTRAL "próximamente" para acciones de compra/contacto mientras no exista el
 // checkout. Sin mensaje de membresía ni de login: IGUAL para todos. (El muro "Solo para
 // miembros" / MembersOnly queda para acciones realmente gateadas por membresía, p.ej. Travel.)
-export default function ComingSoonNotice({ open, onClose, title, text }) {
+export default function ComingSoonNotice({ open, onClose, title, text, icon = 'shopping_bag' }) {
   if (!open) return null
   return (
     <div onClick={onClose} style={S.overlay}>
       <div onClick={(e) => e.stopPropagation()} style={S.card}>
-        <div style={S.iconWrap}><Icon name="shopping_bag" size={30} style={{ color: C.primary }} /></div>
+        <div style={S.iconWrap}><Icon name={icon} size={30} style={{ color: C.primary }} /></div>
         <h2 style={S.title}>{title || 'Compra en línea — próximamente'}</h2>
         <p style={S.text}>{text || 'Estamos afinando la compra en GoShop para que sea fácil y segura. Muy pronto podrás comprar aquí.'}</p>
         <button onClick={onClose} style={S.primary}>Entendido</button>
